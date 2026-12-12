@@ -290,8 +290,8 @@ function LiveGameScreen({ roster, tournaments, liveGame, onStart, onAction, onCo
     );
   }
 
-  // Sections of the in-progress screen. One column on phones (details, game,
-  // bullpen, log); two panes on wide screens: game + log | bullpen + details,
+  // Sections of the in-progress screen. One column on phones (game, bullpen,
+  // details, log - v3.23 moved details below the bullpen); two panes on wide screens: game + log | bullpen + details,
   // so a pitching change never needs scrolling. Same elements either way.
   // Game type / date / opponent
   const detailsCard = (<>
@@ -527,7 +527,7 @@ function LiveGameScreen({ roster, tournaments, liveGame, onStart, onAction, onCo
           <div style={paneScroll(rail)}>{availableCard}{unavailableCard}{detailsCard}</div>
         </div>
       ) : (
-        <>{detailsCard}{inGameCard}{availableCard}{unavailableCard}{finishControls}</>
+        <>{inGameCard}{availableCard}{unavailableCard}{detailsCard}{finishControls}</>
       )}
     </div>
   );

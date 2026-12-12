@@ -14,6 +14,8 @@ const TABS = [
 
 const TEAM_ID_KEY = "pt_selected_team_id";
 const TEAM_META_KEY = "pt_selected_team_meta";
+// Return-to-app opens the Live tab only after at least this long in the background.
+const LIVE_RESUME_MIN_AWAY_MS = 60 * 1000;
 
 function App({ role }) {
   // ── Team selection ──────────────────────────────────────────────────────
@@ -55,6 +57,7 @@ function App({ role }) {
     setLoaded(false);
     setTab("roster");
     setSelectedPlayer(null);
+    autoLiveRef.current = true;   // open on Live if the new team has a game going
   }
 
   // ── App data ────────────────────────────────────────────────────────────
@@ -74,6 +77,13 @@ function App({ role }) {
   const rosterRef      = useRef(roster);       rosterRef.current      = roster;
   const tournamentsRef = useRef(tournaments);  tournamentsRef.current = tournaments;
   const teamIdRef      = useRef(teamId);       teamIdRef.current      = teamId;
+  const liveGameRef    = useRef(liveGame);     liveGameRef.current    = liveGame;
+  const tabRef         = useRef(tab);          tabRef.current         = tab;
+  // One-shot: armed on load and on team switch, consumed by the first live-game
+  // snapshot (which arrives after first render). If a game is in progress -
+  // including an unfinished one from an earlier date - open on the Live tab.
+  // Tapping any tab before the snapshot lands disarms it, so it never yanks.
+  const autoLiveRef    = useRef(true);
 
   // A new deploy doesn't force-reload the page (see index.html's version-check
   // script) - it just flags this, and the banner below lets the user pick when
@@ -136,9 +146,36 @@ function App({ role }) {
     const subscribedTeamId = teamId;
     return window.__fbWatchLiveGame(teamId, raw => {
       if (teamIdRef.current !== subscribedTeamId) return;
-      setLiveGame(normalizeLiveGame(raw));
+      const game = normalizeLiveGame(raw);
+      setLiveGame(game);
+      if (autoLiveRef.current) {
+        autoLiveRef.current = false;
+        if (game) { setTab("live"); setSelectedPlayer(null); }
+      }
     });
   }, [teamId]);
+
+  // Returning to the app (iOS often resumes a Home Screen app without reloading)
+  // also opens Live while a game is in progress - but only after a real absence
+  // (a quick glance at a text mid-game shouldn't move you), and never while a
+  // field has focus: other tabs unmount on a tab switch, so a half-typed entry
+  // would be lost.
+  useEffect(() => {
+    let hiddenAt = document.hidden ? Date.now() : null;
+    function onVisibility() {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      const awayMs = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+      hiddenAt = null;
+      if (awayMs < LIVE_RESUME_MIN_AWAY_MS) return;
+      if (!liveGameRef.current || tabRef.current === "live") return;
+      const el = document.activeElement;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      setTab("live");
+      setSelectedPlayer(null);
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   // Write to Firebase whenever data changes (after initial load)
   const saveTimeoutRef = useRef(null);
@@ -332,7 +369,7 @@ function App({ role }) {
   const tabButton = (t, vertical) => {
     const active = (tab===t.id && !selectedPlayer) || (tab==="roster" && selectedPlayer && t.id==="roster");
     return (
-      <button key={t.id} onClick={()=>{ setTab(t.id); if(t.id!=="roster") setSelectedPlayer(null); }} aria-pressed={active}
+      <button key={t.id} onClick={()=>{ autoLiveRef.current = false; setTab(t.id); if(t.id!=="roster") setSelectedPlayer(null); }} aria-pressed={active}
         style={{ flex: vertical ? "none" : 1, background:"transparent", border:"none", cursor:"pointer",
           padding: vertical ? "10px 0 8px" : "9px 0 7px", display:"flex", flexDirection:"column", alignItems:"center", gap:2 }}>
         <div style={{ position:"relative", color:active?"#38bdf8":"rgba(255,255,255,0.3)", transition:"color 0.2s" }}>
