@@ -756,10 +756,10 @@ async function sweep(page, zone, { withLive = false } = {}) {
       const ys = await page.evaluate(() => {
         const y = e => e ? e.getBoundingClientRect().top + scrollY : null;
         const p = t => [...document.querySelectorAll('p')].find(x => x.textContent === t);
-        return [y(document.querySelector('input[aria-label="Opponent"]')), y(p('IN THE GAME')), y(p('AVAILABLE TO PITCH')), y(p('NOT AVAILABLE')),
+        return [y(p('IN THE GAME')), y(p('AVAILABLE TO PITCH')), y(p('NOT AVAILABLE')), y(document.querySelector('input[aria-label="Opponent"]')),
           y([...document.querySelectorAll('button')].find(b => /Log Complete Game/.test(b.textContent))), y([...document.querySelectorAll('button')].find(b => /Discard game/.test(b.textContent)))];
       });
-      check('[phone 390x844] Live single column order: details, in the game, available, not available, log, discard', ys.every(Boolean) && ys.every((v, i) => !i || v > ys[i - 1]), JSON.stringify(ys));
+      check('[phone 390x844] Live single column order (v3.23): in the game, available, not available, details, log, discard', ys.every(Boolean) && ys.every((v, i) => !i || v > ys[i - 1]), JSON.stringify(ys));
       const rows = await page.evaluate(() => [...document.querySelectorAll('button[aria-label^="Bring in "]')].map(b => b.textContent));
       check('[phone 390x844] available pitchers stay chips (no "left" suffix)', rows.length > 0 && rows.every(t => !/left$/.test(t)), JSON.stringify(rows));
       await ctx.close();

@@ -36,13 +36,17 @@ const modal = read('components/EditGameGroupModal.js');
 const season = read('components/SeasonHistory.js');
 const app = read('components/App.js');
 
-test('A1 version: meta app-version == APP_VERSION == v3.22', () => {
-  assert.strictEqual(html.match(/<meta name="app-version" content="([^"]+)"/)[1], 'v3.22');
-  assert.strictEqual(html.match(/const APP_VERSION = "([^"]+)";/)[1], 'v3.22');
-  assert.ok(!/["']v3\.21["']/.test(html), 'stale v3.21 left in index.html');
+// Pinned to v3.22 originally; later bumps keep the invariant (meta == APP_VERSION
+// == CLAUDE.md, and at least v3.22) instead of failing on every release.
+const verNum = v => v.replace(/^v/, '').split('.').map(Number);
+const appVer = html.match(/const APP_VERSION = "([^"]+)";/)[1];
+test('A1 version: meta app-version == APP_VERSION, >= v3.22', () => {
+  assert.strictEqual(html.match(/<meta name="app-version" content="([^"]+)"/)[1], appVer);
+  const [maj, min] = verNum(appVer);
+  assert.ok(maj > 3 || (maj === 3 && min >= 22), appVer);
 });
-test('A2 CLAUDE.md current version is v3.22', () => {
-  assert.ok(/\*\*Current version:\*\* v3\.22\b/.test(read('CLAUDE.md')));
+test('A2 CLAUDE.md current version matches APP_VERSION', () => {
+  assert.ok(new RegExp('\\*\\*Current version:\\*\\* ' + appVer.replace(/\./g, '\\.') + '\\b').test(read('CLAUDE.md')));
 });
 test('A3 App passes onAddGame={logMultiple} to SeasonHistory', () => {
   assert.ok(/<SeasonHistory[^>]*onAddGame=\{logMultiple\}/.test(app));
