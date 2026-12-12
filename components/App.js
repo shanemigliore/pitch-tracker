@@ -14,8 +14,6 @@ const TABS = [
 
 const TEAM_ID_KEY = "pt_selected_team_id";
 const TEAM_META_KEY = "pt_selected_team_meta";
-// Return-to-app opens the Live tab only after at least this long in the background.
-const LIVE_RESUME_MIN_AWAY_MS = 60 * 1000;
 
 function App({ role }) {
   // ── Team selection ──────────────────────────────────────────────────────
@@ -161,6 +159,7 @@ function App({ role }) {
   // field has focus: other tabs unmount on a tab switch, so a half-typed entry
   // would be lost.
   useEffect(() => {
+    const LIVE_RESUME_MIN_AWAY_MS = 60 * 1000;   // inside App: no new top-level names (collision rule)
     let hiddenAt = document.hidden ? Date.now() : null;
     function onVisibility() {
       if (document.hidden) { hiddenAt = Date.now(); return; }

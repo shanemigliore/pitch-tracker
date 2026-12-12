@@ -448,11 +448,11 @@ test('--hdr-r: 0px by default, 128px only for standalone + min-width:600px + por
   assert.deepStrictEqual(uses, ['App.js']);
 });
 const live = comps['LiveGameScreen.js'];
-test('LiveGameScreen: twoPane prop defaults false; one-column order details, game, available, unavailable, finish', () => {
+test('LiveGameScreen: twoPane prop defaults false; one-column order game, available, unavailable, details, finish (v3.23)', () => {
   assert(/function LiveGameScreen\(\{[^}]*twoPane=false[^}]*\}\)/.test(live));
   for (const n of ['detailsCard', 'inGameCard', 'availableCard', 'unavailableCard', 'finishControls'])
     assert.strictEqual((live.match(new RegExp('const ' + n + ' = \\(<>')) || []).length, 1, n);
-  assert(/<>\{detailsCard\}\{inGameCard\}\{availableCard\}\{unavailableCard\}\{finishControls\}<\/>/.test(live), 'phone order');
+  assert(/<>\{inGameCard\}\{availableCard\}\{unavailableCard\}\{detailsCard\}\{finishControls\}<\/>/.test(live), 'phone order');
 });
 test('LiveGameScreen two-pane grid: left = game + finish, right = available + unavailable + details, each its own scroll pane (v3.18)', () => {
   const g = live.match(/twoPane \? \(\s*<div style=\{paneGrid\("minmax\(360px, 1\.4fr\) minmax\(220px, 1fr\)"\)\}>\s*<div style=\{paneScroll\(rail\)\}>([^<]*)<\/div>\s*<div style=\{paneScroll\(rail\)\}>([^<]*)<\/div>/);
